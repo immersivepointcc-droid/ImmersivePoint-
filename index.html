@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImmersivePoint</title>
-<meta name="claude:search" content="A premium, minimal company statement page with a full-screen animated interference field of glowing dots that ripples toward the pointer. A short manifesto, a quiet index of four ventures and a simple contact form follow. Deep teal-black ground, cream serif type, gold light. Also called a brand manifesto site, studio home page or umbrella landing page.">
+<meta name="claude:search" content="A premium, minimal company statement page with a full-screen animated interference field of glowing dots that ripples toward the pointer. An optional sound layer plays a tunable two-tone hum and chimes that ripple the field, with a live waveform and frequency readout. A short manifesto, a quiet index of four ventures and a simple contact form follow. Deep teal-black ground, cream serif type, gold light. Also called a brand manifesto site, studio home page or umbrella landing page.">
 <meta name="description" content="ImmersivePoint. We are here to optimize you. AI and immersive technology for people, businesses and communities, from Appalachia.">
 <meta property="og:title" content="ImmersivePoint">
 <meta property="og:description" content="We are here to optimize you.">
@@ -41,13 +41,23 @@ header nav a{font-size:14px;color:var(--soft);padding:12px 0 12px 22px;transitio
 .hero h1{font-size:clamp(54px,10vw,140px)}
 .hero h1 em{font-style:italic;color:var(--soft)}
 .hero p{margin-top:30px;font-size:clamp(16px,1.6vw,19px)}
-.scroll{position:absolute;right:clamp(20px,5vw,48px);bottom:clamp(56px,10vh,110px);z-index:2;font-size:13px;color:var(--soft);writing-mode:vertical-rl;letter-spacing:.06em}
-@media(max-width:600px){header nav a:not(:last-child){display:none}.scroll{display:none}}
+header nav{display:flex;align-items:center}
+#snd{display:inline-flex;align-items:center;gap:10px;margin-left:22px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(4,20,22,.4);color:var(--soft);font:400 13.5px Archivo,sans-serif;cursor:pointer;transition:border-color .3s,color .3s}
+#snd:hover,#snd[aria-pressed=true]{color:var(--ink);border-color:rgba(212,160,42,.6)}
+#snd .eq{display:flex;align-items:center;gap:2px;height:14px}
+#snd .eq i{width:2px;height:4px;background:var(--gold);border-radius:1px;transition:height .2s}
+#snd[aria-pressed=true] .eq i{animation:eq 1s ease-in-out infinite alternate}
+#snd .eq i:nth-child(2){animation-delay:-.3s}#snd .eq i:nth-child(3){animation-delay:-.6s}#snd .eq i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%{height:3px}100%{height:14px}}
+.readout{position:absolute;right:clamp(20px,5vw,48px);bottom:clamp(56px,10vh,110px);z-index:2;display:grid;gap:4px;text-align:right;font:300 12.5px/1.4 Archivo,sans-serif;color:var(--soft);font-variant-numeric:tabular-nums}
+.readout b{font:200 26px/1 Fraunces,serif;color:var(--ink)}
+@media(max-width:760px){.readout{display:none}}
+@media(max-width:600px){header nav a:not(:last-child){display:none}#snd{margin-left:14px}}
 </style>
 <header>
   <div class="wrap">
     <a class="logo" href="#top" aria-label="ImmersivePoint"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="#D4A02A" stroke-width="1"/><circle cx="11" cy="11" r="2.6" fill="#D4A02A"/></svg>ImmersivePoint</a>
-    <nav><a href="#why">Why</a><a href="#work">Ventures</a><a href="#begin">Begin</a></nav>
+    <nav><a href="#why">Why</a><a href="#work">Ventures</a><a href="#begin">Begin</a><button id="snd" type="button" aria-pressed="false" aria-label="Turn sound on"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sndl">Sound</span></button></nav>
   </div>
 </header>
 <section class="hero" id="top">
@@ -56,7 +66,7 @@ header nav a{font-size:14px;color:var(--soft);padding:12px 0 12px 22px;transitio
     <h1>We are here.<br><em>To optimize you.</em></h1>
     <p>AI and immersive technology that make people sharper, businesses smarter and communities stronger. Built in Appalachia, for what comes next.</p>
   </div>
-  <span class="scroll" aria-hidden="true">Scroll</span>
+  <div class="readout" aria-hidden="true"><b id="hz">110.0 Hz</b><span id="beat">Δ 1.20 Hz interference</span><span id="state">Field at rest</span></div>
 </section>
 
 <style>
@@ -152,37 +162,120 @@ $('#idx').innerHTML=V.map(([n,d,h,t])=>`<li><a href="${h}"${t?` data-topic="${t}
 $('#topic').innerHTML=['Smart Business Services','SparkLab','XR Studio','Glow Country','Partnership','Something else'].map(t=>`<option>${t}</option>`).join('');
 document.querySelectorAll('[data-topic]').forEach(a=>a.addEventListener('click',()=>{$('#topic').value=a.dataset.topic}));
 
-/* Quantum field: lattice of points displaced by interfering waves; the pointer becomes a source */
+/* Quantum field: a lattice displaced by interfering waves. The pointer is a source.
+   Sound (opt-in): two close tones whose beat frequency follows the pointer, a sub,
+   a filtered shimmer, and chimes that ripple the field. A waveform line shows the live signal. */
 const cv=$('#field'),cx=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W,H,dpr,pts=[],t=0,px=-1,py=-1,pw=0,run=true;
+let W,H,dpr,pts=[],t=0,px=-1,py=-1,pw=0,run=true,energy=0;
+const rings=[];
 const size=()=>{dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
   const s=W<600?20:24;pts=[];for(let y=s/2;y<H;y+=s)for(let x=s/2;x<W;x+=s)pts.push(x,y)};
+
+const A={on:false};
+let wave=null;
 const draw=()=>{
   cx.clearRect(0,0,W,H);
   const a1x=W*(.5+.28*Math.cos(t*.13)),a1y=H*(.42+.2*Math.sin(t*.17));
   const a2x=W*(.5+.3*Math.cos(t*.11+2)),a2y=H*(.5+.22*Math.sin(t*.09+1));
   pw+=((px>=0?1:0)-pw)*.05;
+  for(let i=rings.length-1;i>=0;i--){rings[i].age+=.016;if(rings[i].age>4)rings.splice(i,1)}
+  const k=.045*(1+energy*.25);
   for(let i=0;i<pts.length;i+=2){
     const x=pts[i],y=pts[i+1];
     const d1=Math.hypot(x-a1x,y-a1y),d2=Math.hypot(x-a2x,y-a2y);
-    let z=Math.sin(d1*.045-t*1.6)+Math.sin(d2*.05-t*1.3);
+    let z=Math.sin(d1*k-t*1.6)+Math.sin(d2*(k+.005)-t*1.3);
     if(pw>.01){const d3=Math.hypot(x-px,y-py);z+=pw*1.4*Math.sin(d3*.06-t*2.2)*Math.exp(-d3/320)}
-    const n=(z+2.6)/5.2, r=.4+n*n*2.1;
+    for(const r of rings){const d=Math.hypot(x-r.x,y-r.y),f=r.age*260-d;if(f>0&&f<120)z+=1.6*Math.sin(f*.12)*(1-r.age/4)*(1-f/120)}
+    const n=Math.min(1,(z+2.6)/5.2), rr=.4+n*n*(2.1+energy);
     cx.globalAlpha=.08+n*n*.75;
     cx.fillStyle=n>.78?'#E9BE57':'#F7F3E8';
-    cx.beginPath();cx.arc(x+z*1.6,y-z*1.6,r,0,6.283);cx.fill();
+    cx.beginPath();cx.arc(x+z*1.6,y-z*1.6,rr,0,6.283);cx.fill();
   }
-  cx.globalAlpha=1;
+  // waveform line: live signal when sound is on, a quiet synthetic one when off
+  const yb=H*.3, amp=Math.min(70,H*.07);
+  cx.globalAlpha=A.on?.55:.22;cx.strokeStyle='#D4A02A';cx.lineWidth=1;cx.beginPath();
+  if(A.on&&wave){const n=wave.length;for(let i=0;i<n;i+=2){const x=i/(n-1)*W,v=(wave[i]-128)/128;i?cx.lineTo(x,yb+v*amp*2.6):cx.moveTo(x,yb+v*amp*2.6)}}
+  else{for(let x=0;x<=W;x+=4){const v=.35*Math.sin(x*.012-t*1.2)*Math.sin(x*.0021+t*.2)+.15*Math.sin(x*.031+t*2);x?cx.lineTo(x,yb+v*amp):cx.moveTo(x,yb+v*amp)}}
+  cx.stroke();cx.globalAlpha=1;
 };
-const loop=()=>{if(run){t+=.016;draw()}requestAnimationFrame(loop)};
+
+/* ---------- audio ---------- */
+const hzEl=$('#hz'),beatEl=$('#beat'),stEl=$('#state'),btn=$('#snd'),lbl=$('#sndl');
+const BASE=110, SCALE=[1,9/8,5/4,3/2,5/3,2,9/4,5/2,3]; // pentatonic-ish, just intonation over A2
+let beat=1.2;
+const ir=(ctx,sec)=>{const len=ctx.sampleRate*sec,b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}return b};
+function build(){
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  const ctx=new C(),now=ctx.currentTime;
+  const master=ctx.createGain();master.gain.value=0;
+  const comp=ctx.createDynamicsCompressor();
+  const an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.6;
+  const rev=ctx.createConvolver();rev.buffer=ir(ctx,3.2);const wet=ctx.createGain();wet.gain.value=.45;
+  master.connect(comp);comp.connect(an);an.connect(ctx.destination);
+  rev.connect(wet);wet.connect(master);
+  const dry=ctx.createGain();dry.gain.value=.8;dry.connect(master);dry.connect(rev);
+  const tone=(type,f,g)=>{const o=ctx.createOscillator(),v=ctx.createGain();o.type=type;o.frequency.value=f;v.gain.value=g;o.connect(v);v.connect(dry);o.start();return{o,v}};
+  const a=tone('sine',BASE,.22), b=tone('sine',BASE+beat,.22), sub=tone('sine',BASE/2,.16);
+  // airy pad through a breathing lowpass
+  const pad=ctx.createOscillator();pad.type='triangle';pad.frequency.value=BASE*3;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.Q.value=4;
+  const pg=ctx.createGain();pg.gain.value=.05;pad.connect(lp);lp.connect(pg);pg.connect(dry);pad.start();
+  const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.07;lg.gain.value=450;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+  // shimmer: band-passed noise
+  const nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const ns=ctx.createBufferSource();ns.buffer=nb;ns.loop=true;
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2400;bp.Q.value=12;
+  const ng=ctx.createGain();ng.gain.value=.035;ns.connect(bp);bp.connect(ng);ng.connect(rev);ns.start();
+  master.gain.setTargetAtTime(.5,now,1.2);
+  return{ctx,master,an,a,b,sub,bp,dry,buf:new Uint8Array(an.fftSize)};
+}
+function chime(){
+  if(!A.on||A.ctx.state!=='running')return;
+  const {ctx,dry}=A,now=ctx.currentTime,f=BASE*2*SCALE[Math.floor(Math.random()*SCALE.length)];
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.08,now+.02);g.gain.exponentialRampToValueAtTime(.0001,now+3.2);
+  o.connect(g);g.connect(dry);o.start(now);o.stop(now+3.3);
+  rings.push({x:W*(.15+Math.random()*.7),y:H*(.15+Math.random()*.55),age:0});
+  stEl.textContent='Chime '+f.toFixed(1)+' Hz';
+  A.timer=setTimeout(chime,2600+Math.random()*4200);
+}
+function setSound(on){
+  if(on&&!A.ctx){const g=build();if(!g){lbl.textContent='No audio';return}Object.assign(A,g)}
+  if(!A.ctx)return;
+  A.on=on;
+  btn.setAttribute('aria-pressed',on);btn.setAttribute('aria-label',on?'Turn sound off':'Turn sound on');lbl.textContent=on?'Sound on':'Sound';
+  const now=A.ctx.currentTime;
+  if(on){A.ctx.resume().catch(()=>{});A.master.gain.cancelScheduledValues(now);A.master.gain.setTargetAtTime(.5,now,.8);clearTimeout(A.timer);A.timer=setTimeout(chime,1200);stEl.textContent='Field resonating'}
+  else{A.master.gain.cancelScheduledValues(now);A.master.gain.setTargetAtTime(0,now,.35);clearTimeout(A.timer);stEl.textContent='Field at rest';setTimeout(()=>{if(!A.on)A.ctx.suspend().catch(()=>{})},1600)}
+}
+btn.addEventListener('click',()=>setSound(!A.on));
+document.addEventListener('visibilitychange',()=>{if(!A.ctx||!A.on)return;document.hidden?A.ctx.suspend():A.ctx.resume()});
+
+const tune=()=>{
+  // pointer x sets the beat (0.3 to 8 Hz), pointer y sets the shimmer band
+  const tx=px>=0?px/W:.5+.35*Math.sin(t*.05), ty=py>=0?py/H:.5;
+  beat+=((.3+tx*tx*7.7)-beat)*.06;
+  const pitch=BASE*(1+(px>=0?(1-ty)*.06:0));
+  if(A.on){const n=A.ctx.currentTime;A.a.o.frequency.setTargetAtTime(pitch,n,.1);A.b.o.frequency.setTargetAtTime(pitch+beat,n,.1);A.sub.o.frequency.setTargetAtTime(pitch/2,n,.1);A.bp.frequency.setTargetAtTime(900+(1-ty)*4200,n,.15);
+    A.an.getByteTimeDomainData(A.buf);wave=A.buf;let s=0;for(let i=0;i<A.buf.length;i+=8){const v=(A.buf[i]-128)/128;s+=v*v}energy+=(Math.min(1,Math.sqrt(s/(A.buf.length/8))*4)-energy)*.1}
+  else energy*=.95;
+  if((t*60|0)%6===0){hzEl.textContent=pitch.toFixed(1)+' Hz';beatEl.textContent='Δ '+beat.toFixed(2)+' Hz interference'}
+};
+
+const loop=()=>{if(run){t+=.016;tune();draw()}requestAnimationFrame(loop)};
 const ro=new ResizeObserver(()=>{size();draw()});ro.observe(cv);
 size();draw();
 if(!still){
   requestAnimationFrame(loop);
-  const io=new IntersectionObserver(e=>{run=e[0].isIntersecting});io.observe(cv);
-  cv.parentElement.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();px=e.clientX-b.left;py=e.clientY-b.top});
-  cv.parentElement.addEventListener('pointerleave',()=>{px=-1});
+  const io=new IntersectionObserver(e=>{run=e[0].isIntersecting||A.on});io.observe(cv);
+  const hero=cv.parentElement;
+  hero.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();px=e.clientX-b.left;py=e.clientY-b.top});
+  hero.addEventListener('pointerleave',()=>{px=-1;py=-1});
+  hero.addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;const b=cv.getBoundingClientRect();rings.push({x:e.clientX-b.left,y:e.clientY-b.top,age:0});if(A.on){const s=A.timer;clearTimeout(s);chime()}});
+}else{
+  // reduced motion: no animation, but sound still works and the readout updates on a slow timer
+  setInterval(()=>{if(A.on){t+=.5;tune()}},500);
 }
 
 const form=$('#form'),st=$('#status');
