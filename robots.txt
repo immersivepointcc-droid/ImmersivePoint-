@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://immersivepoint.io/sitemap.xml
