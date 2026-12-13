@@ -23,7 +23,10 @@ Hostinger DNS (ns1/ns2.dns-parking.com)
 | `index.html` | The hub page: quantum-field hero, manifesto, venture index, contact form. No build step. |
 | `contact.php` | Validates the form, honeypot plus per-IP rate limit, mails `info@immersivepoint.io`. Contains no secrets. |
 | `.htaccess` | HTTPS plus apex redirect, security headers, caching, blocks dotfiles and docs. |
-| `favicon.svg`, `robots.txt`, `sitemap.xml` | Basics. |
+| `fonts/` | Self-hosted Fraunces and Archivo (latin subset, variable woff2). |
+| `og-image.jpg`, icons, `site.webmanifest` | Social share card and app icons. |
+| `404.html` | Real 404 page (noindex). |
+| `favicon.svg`, `robots.txt`, `sitemap.xml` | Basics. Bump `lastmod` in the sitemap when the page changes. |
 
 ## Deploy (one-time setup in hPanel)
 
